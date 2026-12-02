@@ -10,6 +10,7 @@ import com.mightyfin.WalletService.entity.Wallet;
 import com.mightyfin.WalletService.entity.WalletCreditReservation;
 import com.mightyfin.WalletService.entity.WalletLimitIncreaseRequest;
 import com.mightyfin.WalletService.entity.WalletQuotaIncreaseRequest;
+import com.mightyfin.WalletService.entity.WalletTransaction;
 import com.mightyfin.WalletService.entity.Enum.QuotaKind;
 import com.mightyfinance.auth.starter.security.AuthPrincipal;
 
@@ -41,6 +42,12 @@ public class WalletEventRecorder {
     static final String LIMIT_INCREASE_CANCELLED = "wallet.limit_increase.cancelled";
     static final String LIMIT_INCREASE_EXPIRED = "wallet.limit_increase.expired";
     static final String LIMIT_INCREASE_SUPERSEDED = "wallet.limit_increase.superseded"; 
+    static final String CREDIT_RESERVED = "wallet.credit_reserved";
+    static final String CREDIT_CONSUMED = "wallet.credit_consumed";
+    static final String CREDIT_RELEASED = "wallet.credit_released";
+    static final String LOAN_DISBURSED = "wallet.loan_disbursed";
+    static final String CREDIT_LIMIT_CHANGED = "wallet.credit_limit_changed";
+    static final String TYPE_DEFAULTS_APPLIED = "wallet.type_defaults_applied";
 
     private final OutBoxService outboxService;
 
@@ -103,6 +110,19 @@ public class WalletEventRecorder {
 
     public void limitIncreaseExpired(WalletLimitIncreaseRequest r) {
         limitIncrease(LIMIT_INCREASE_EXPIRED, r);
+    }
+
+    public void creditReserved(Wallet borrower, WalletCreditReservation r) {
+        record(CREDIT_RESERVED, borrower, reservationPayload(borrower, r));
+    }
+
+    public void creditConsumed(Wallet borrower, WalletCreditReservation r) {
+        record(CREDIT_CONSUMED, borrower, reservationPayload(borrower, r));
+    }
+
+    /** Declined, cancelled or expired: the status says which. */
+    public void creditReleased(Wallet borrower, WalletCreditReservation r) {
+        record(CREDIT_RELEASED, borrower, reservationPayload(borrower, r));
     }
 
     private void limitIncrease(String eventType, WalletLimitIncreaseRequest r) {
@@ -171,6 +191,44 @@ public class WalletEventRecorder {
         record(QUOTA_RESTORED, borrower, payload);
     }
 
+    
+
+    public void creditLimitChanged(Wallet wallet, java.math.BigDecimal previousLimit, AuthPrincipal actor) {
+        Map<String, Object> payload = basePayload(wallet);
+        payload.put("previousCreditLimit", previousLimit);
+        payload.put("creditLimit", wallet.getCreditLimit());
+        payload.put("performedBy", actor.userId());
+        record(CREDIT_LIMIT_CHANGED, wallet, payload);
+    }
+
+    /** What a type change did to the wallet's limits (quota gates closed, missing general limit filled in). */
+    public void walletTypeDefaultsApplied(Wallet wallet, String previousTypeCode, Map<String, Object> applied,
+                                          AuthPrincipal actor) {
+        Map<String, Object> payload = basePayload(wallet);
+        payload.put("previousWalletTypeCode", previousTypeCode);
+        payload.putAll(applied);
+        payload.put("performedBy", actor.userId());
+        record(TYPE_DEFAULTS_APPLIED, wallet, payload);
+    }
+
+    
+
+    /** The wallet that was credited by a loan (the supplier for goods, the borrower for a wallet credit). IDs and codes only. */
+    public void loanDisbursed(Wallet credited, WalletCreditReservation r, WalletTransaction txn,
+                              String purpose) {
+        Map<String, Object> payload = basePayload(credited);
+        payload.put("agreementId", r.getAgreementId());
+        payload.put("reservationId", r.getId());
+        payload.put("transactionId", txn.getId());
+        payload.put("amount", txn.getAmount());
+        payload.put("purpose", purpose);
+        payload.put("borrowerWalletId", r.getBorrowerWalletId());
+        payload.put("supplierWalletId", r.getSupplierWalletId());
+        payload.put("originationWalletId", r.getOriginationWalletId());
+        record(LOAN_DISBURSED, credited, payload);
+    }
+
+    
     private Map<String, Object> reservationPayload(Wallet borrower, WalletCreditReservation r) {
         Map<String, Object> payload = basePayload(borrower);
         payload.put("reservationId", r.getId());

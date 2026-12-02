@@ -23,12 +23,17 @@ import lombok.Data;
 public class WalletCreditReservation {
 
 
-    @Id 
+    @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "agreement_id", nullable = false, length = 64, updatable = false)
-    private String agreementId;
+    /** Loan's agreement id (logical FK to loanservice.loan_agreements.id). */
+    @Column(name = "agreement_id", nullable = false, updatable = false)
+    private Integer agreementId;
+
+    /** Debtor login. Copied onto the consumption rows. */
+    @Column(name = "debtor_user_id", updatable = false)
+    private Integer debtorUserId;
 
     /** Whoever the loan is registered against: a customer wallet (B2C) or a business wallet (B2B). */
     @Column(name = "borrower_wallet_id", nullable = false, updatable = false)

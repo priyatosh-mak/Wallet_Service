@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 
+import org.hibernate.annotations.ColumnTransformer;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -23,7 +24,7 @@ import lombok.Data;
 @Table (name = "outbox_event")
 @Data 
 public class OutBoxEvent {
-    @Id 
+    @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
@@ -53,8 +54,10 @@ public class OutBoxEvent {
     @Column(nullable = false, columnDefinition = "jsonb")
     private Map<String, Object> payload;
 
+    /** Java keeps PENDING / PUBLISHED / DEAD; the database enum outbox_event_status is lower case. */
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 16)
+    @Column(nullable = false)
+    @ColumnTransformer(read = "upper(status::text)", write = "lower(?)::outbox_event_status")
     private OutBoxEventStatus status = OutBoxEventStatus.PENDING;
 
     @Column(name = "attempt_count", nullable = false)

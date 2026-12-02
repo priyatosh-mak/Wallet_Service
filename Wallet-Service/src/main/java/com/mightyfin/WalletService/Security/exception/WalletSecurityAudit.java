@@ -13,6 +13,8 @@ import com.mightyfinance.auth.starter.security.AuthPrincipal;
 public class WalletSecurityAudit {
 private static final Logger AUDIT = LoggerFactory.getLogger("WalletSecurityAudit.class");
 
+    // private static final Logger AUDIT = LoggerFactory.getLogger("wallet.security.audit");
+
     public void accessDenied(AuthPrincipal caller, String reason) {
         AUDIT.warn("event=ACCESS_DENIED user={} session={} role={} reason={}",
                 caller.userPublicUuid(), caller.sessionPublicUuid(), caller.role(), reason);
@@ -43,8 +45,19 @@ private static final Logger AUDIT = LoggerFactory.getLogger("WalletSecurityAudit
                 caller.userPublicUuid(), caller.sessionPublicUuid(), caller.role(), operation, resourceRef);
     }
 
+    /** A money step taken by the service itself (a scheduled sweep), with no caller. */
+    public void systemMoneyOperation(String operation, String resourceRef, String reason) {
+        AUDIT.info("event=MONEY_OP_SYSTEM operation={} ref={} reason={}", operation, resourceRef, reason);
+    }
+
+    /** A back-office decision that is not a money movement (for example, deciding a limit request). */
     public void adminOperation(AuthPrincipal caller, String operation, String resourceRef) {
         AUDIT.info("event=ADMIN_OP user={} session={} role={} operation={} ref={}",
                 caller.userPublicUuid(), caller.sessionPublicUuid(), caller.role(), operation, resourceRef);
+    }
+
+    /** A step taken by the service itself (a scheduled sweep), with no caller and no money involved. */
+    public void systemOperation(String operation, String resourceRef, String reason) {
+        AUDIT.info("event=SYSTEM_OP operation={} ref={} reason={}", operation, resourceRef, reason);
     }
 }
