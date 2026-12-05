@@ -14,12 +14,16 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data 
 @Builder 
 @Entity 
+@AllArgsConstructor 
+@NoArgsConstructor 
 public class WalletLedgerEntry {
 
 
@@ -47,6 +51,7 @@ public class WalletLedgerEntry {
 
     @Column(updatable = false)
     private String notes;
+    
 
     @Column(name = "occurred_at", nullable = false, updatable = false)
     private Instant occurredAt;

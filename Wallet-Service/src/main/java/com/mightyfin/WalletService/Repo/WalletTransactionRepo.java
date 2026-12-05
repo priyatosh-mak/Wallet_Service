@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -46,4 +47,8 @@ public interface WalletTransactionRepo extends JpaRepository<WalletTransaction,I
     List<WalletTransaction> findOldestByStatusAndKindCreatedBefore(
             @Param("status") String status, @Param("kind") String kind, @Param("createdBefore") Instant createdBefore,
             Pageable page);
+
+            @Query(value = "select t from WalletTransaction t where t.wallet.id = :walletId order by t.txnAt desc, t.id desc",
+            countQuery = "select count(t) from WalletTransaction t where t.wallet.id = :walletId")
+    Page<WalletTransaction> findStatement(@Param("walletId") Integer walletId, Pageable page);
 }
